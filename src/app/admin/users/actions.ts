@@ -155,6 +155,24 @@ export async function clearOnboardingHrRecipient(): Promise<void> {
   revalidatePath("/admin/users");
 }
 
+// Ticks/unticks a user as a recipient of travel, IT or credit-card
+// notifications. Any number of users can be ticked per kind; with nobody
+// ticked, notifications.ts falls back to the fixed default address.
+const NOTIFY_FLAGS = ["receivesTravelEmails", "receivesItEmails", "receivesCreditCardEmails"] as const;
+
+export async function setNotifyFlag(form: FormData): Promise<void> {
+  await requireAdmin();
+  const id = String(form.get("userId") ?? "");
+  const flag = String(form.get("flag") ?? "");
+  const on = String(form.get("on") ?? "") === "true";
+  if (!id || !(NOTIFY_FLAGS as readonly string[]).includes(flag)) return;
+  await prisma.user.update({
+    where: { id },
+    data: { [flag as (typeof NOTIFY_FLAGS)[number]]: on },
+  });
+  revalidatePath("/admin/users");
+}
+
 // Grants this user full view/download access to every employee's
 // documents, regardless of role. Unlike the notification recipients
 // above, this isn't a single-recipient field -- any number of users can

@@ -12,12 +12,14 @@ import {
   clearOnboardingHrRecipient,
   grantFullDocumentAccess,
   revokeFullDocumentAccess,
+  setNotifyFlag,
   deleteUser,
   createRole,
 } from "./actions";
 import NewUserForm from "./NewUserForm";
 import UsersTable from "./UsersTable";
 import PinConfirmButton from "../PinConfirmButton";
+import { NOTIFY_FALLBACKS } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,13 @@ export default async function UsersPage() {
   const users = await prisma.user.findMany({ orderBy: { createdAt: "asc" } });
   const invoiceAdminRecipient = users.find((u) => u.receivesInvoiceAdminEmails) ?? null;
   const onboardingHrRecipient = users.find((u) => u.receivesOnboardingHrEmails) ?? null;
+  const notifyKinds = [
+    { flag: "receivesTravelEmails", label: "Travel", what: "Travel request emails" },
+    { flag: "receivesItEmails", label: "IT", what: '"Company email needed" emails' },
+    { flag: "receivesCreditCardEmails", label: "Card", what: '"Credit card approved" emails' },
+  ] as const;
+  const recipientsFor = (flag: (typeof notifyKinds)[number]["flag"]) =>
+    users.filter((u) => u.active && u[flag]).map((u) => u.name || u.email);
   const activeCount = users.filter((u) => u.active).length;
   const roleOptions = await getRoleOptions();
   const activeRoles = roleOptions.filter((r) => r.status === "ACTIVE");
@@ -54,6 +63,7 @@ export default async function UsersPage() {
           <th className="whitespace-nowrap px-3 py-2.5">Active</th>
           <th className="whitespace-nowrap px-3 py-2.5">Invoice notifications</th>
           <th className="whitespace-nowrap px-3 py-2.5">Onboarding notifications</th>
+          <th className="whitespace-nowrap px-3 py-2.5">Travel / IT / Card emails</th>
           <th className="whitespace-nowrap px-3 py-2.5">Document access</th>
         {isAdminRole(me.role) && <th className="whitespace-nowrap px-3 py-2.5 text-right">Action</th>}
       </tr>
@@ -193,6 +203,28 @@ export default async function UsersPage() {
           )}
         </td>
         <td className="px-3 py-1.5">
+          <div className="flex items-center gap-1">
+            {notifyKinds.map((k) => (
+              <form key={k.flag} action={setNotifyFlag}>
+                <input type="hidden" name="userId" value={u.id} />
+                <input type="hidden" name="flag" value={k.flag} />
+                <input type="hidden" name="on" value={(!u[k.flag]).toString()} />
+                <button
+                  title={u[k.flag] ? `Stop sending ${k.what} to this user` : `Send ${k.what} to this user`}
+                  className={
+                    u[k.flag]
+                      ? "rounded-md bg-cyan-500/15 px-2 py-0.5 text-xs font-semibold text-cyan-300 hover:bg-cyan-500/25"
+                      : "rounded-md border border-sky-400/25 bg-sky-400/[0.06] px-2 py-0.5 text-xs text-slate-400 transition-colors hover:bg-sky-400/15"
+                  }
+                >
+                  {u[k.flag] ? "✓ " : ""}
+                  {k.label}
+                </button>
+              </form>
+            ))}
+          </div>
+        </td>
+        <td className="px-3 py-1.5">
           {u.hasFullDocumentAccess ? (
             <form action={revokeFullDocumentAccess} className="flex items-center gap-2">
               <input type="hidden" name="userId" value={u.id} />
@@ -247,7 +279,7 @@ export default async function UsersPage() {
           />
         </div>
 
-        <div className="grid gap-2 border-t border-white/10 px-3 py-2.5 md:grid-cols-3">
+        <div className="grid gap-2 border-t border-white/10 px-3 py-2.5 md:grid-cols-2 xl:grid-cols-4">
           <div className={noteClass}>
             Invoice admin notifications (final-approval alerts, "Email Admins") go to{" "}
             {invoiceAdminRecipient ? (
@@ -268,6 +300,18 @@ export default async function UsersPage() {
             user below to designate a single recipient instead.
           </div>
           <div className={noteClass}>
+            {notifyKinds.map((k) => {
+              const to = recipientsFor(k.flag);
+              return (
+                <span key={k.flag} className="block">
+                  {k.what} go to{" "}
+                  <span className={strong}>{to.length > 0 ? to.join(", ") : `${NOTIFY_FALLBACKS[k.flag]} (default)`}</span>.
+                </span>
+              );
+            })}
+            Tick Travel / IT / Card on any number of users below to change this.
+          </div>
+          <div className={noteClass}>
             "Document access" gives a specific person full view/download access to every employee's
             documents, regardless of their role -- unlike the notification settings above, any number of
             people can have this on at once.
@@ -277,7 +321,7 @@ export default async function UsersPage() {
 
       <section className={`mt-3 overflow-hidden ${cardClass}`}>
         <UsersTable stats={stats}>
-          <table className="w-full min-w-[960px] text-left text-[13px]">
+          <table className="w-full min-w-[1100px] text-left text-[13px]">
             {head}
             <tbody>{rows}</tbody>
           </table>

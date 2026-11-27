@@ -176,6 +176,14 @@ model User {
   // permission, just granted to a specific person instead of a role.
   hasFullDocumentAccess Boolean @default(false)
 
+  // Recipients for the fixed business notifications (travel request PDFs,
+  // "company email needed" for IT, "credit card approved"). Any number of
+  // users may be ticked on the Users page; when nobody is ticked for a kind,
+  // notifications.ts falls back to the env var / built-in default address.
+  receivesTravelEmails     Boolean @default(false)
+  receivesItEmails         Boolean @default(false)
+  receivesCreditCardEmails Boolean @default(false)
+
   documentGrantsReceived EmployeeDocumentGrant[] @relation("DocumentGrantUser")
   documentGrantsMade     EmployeeDocumentGrant[] @relation("DocumentGrantGrantedBy")
 }
