@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // Users ticked on the Users page for travel / IT / credit-card emails get them;
-// with nobody ticked, the fixed fallback address is used.
+// with nobody ticked, nobody gets it (no fallback address).
 
 type U = { email: string; active: boolean; receivesTravelEmails?: boolean; receivesItEmails?: boolean };
 
@@ -24,9 +24,9 @@ describe("flaggedRecipients", () => {
     db.users = [];
   });
 
-  it("falls back to the default address when nobody is ticked", async () => {
+  it("returns nobody when nobody is ticked", async () => {
     db.users = [{ email: "a@x.test", active: true }];
-    expect(await flaggedRecipients("receivesTravelEmails", "fallback@x.test")).toEqual(["fallback@x.test"]);
+    expect(await flaggedRecipients("receivesTravelEmails")).toEqual([]);
   });
 
   it("sends to every active ticked user, skipping disabled ones and other kinds", async () => {
@@ -36,12 +36,12 @@ describe("flaggedRecipients", () => {
       { email: "off@x.test", active: false, receivesTravelEmails: true },
       { email: "it@x.test", active: true, receivesItEmails: true },
     ];
-    expect(await flaggedRecipients("receivesTravelEmails", "fallback@x.test")).toEqual(["t1@x.test", "t2@x.test"]);
-    expect(await flaggedRecipients("receivesItEmails", "fallback@x.test")).toEqual(["it@x.test"]);
+    expect(await flaggedRecipients("receivesTravelEmails")).toEqual(["t1@x.test", "t2@x.test"]);
+    expect(await flaggedRecipients("receivesItEmails")).toEqual(["it@x.test"]);
   });
 
-  it("uses the fallback when the only ticked user is disabled", async () => {
+  it("returns nobody when the only ticked user is disabled", async () => {
     db.users = [{ email: "off@x.test", active: false, receivesTravelEmails: true }];
-    expect(await flaggedRecipients("receivesTravelEmails", "fallback@x.test")).toEqual(["fallback@x.test"]);
+    expect(await flaggedRecipients("receivesTravelEmails")).toEqual([]);
   });
 });

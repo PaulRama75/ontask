@@ -4,7 +4,7 @@ import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/auth";
 import { isAdminRole, getAccessMap, canView, canViewInvoice, employeeRowScopeWhere, COLUMNS, COLUMN_KEYS } from "@/lib/rbac";
-import { saveInvoiceFile, getFile } from "@/lib/storage";
+import { saveInvoiceFile } from "@/lib/storage";
 import { maskSsn, safeDecrypt } from "@/lib/crypto";
 import { sendEmail, emailButton } from "@/lib/email";
 import { revalidatePath } from "next/cache";
@@ -57,14 +57,10 @@ async function getInvoiceAdminRecipients() {
   });
 }
 
-// Account Managers who review submitted invoices. If nobody active holds the
-// role, fall back to the invoice admin recipients so a submitted invoice is
-// never left waiting with no one told about it.
+// Every active Account Manager. There is no fallback: with no active Account
+// Manager nobody is emailed, and notifyInvoiceUsers logs a warning.
 async function getAccountManagerRecipients() {
-  const ams = await prisma.user.findMany({ where: { role: "ACCOUNT_MANAGER", active: true } });
-  if (ams.length > 0) return ams;
-  console.warn("[invoice-notify] no active Account Manager; notifying invoice admins instead");
-  return getInvoiceAdminRecipients();
+  return prisma.user.findMany({ where: { role: "ACCOUNT_MANAGER", active: true } });
 }
 
 // The PM/PL who created the invoice (only while their account is active).
@@ -629,16 +625,6 @@ export async function approveInvoice(form: FormData): Promise<GatedResult> {
     `Invoice ready for final approval — ${invoiceLabel(invoice)}`,
     `<p>The invoice <strong>${label}</strong> was approved by ${approver} (Account Manager) and is ready for your final sign-off.</p>`,
   );
-  const creator = await getInvoiceCreator(invoice);
-  if (creator) {
-    await notifyInvoiceUsers(
-      [creator],
-      id,
-      `Your invoice was approved by the Account Manager — ${invoiceLabel(invoice)}`,
-      `<p>Your invoice <strong>${label}</strong> was approved by ${approver} (Account Manager) and is now waiting for Admin approval.</p>`,
-      { exclude: [me.email] },
-    );
-  }
 
   revalidatePath(`/admin/invoices/${id}`);
   revalidatePath("/admin/invoices");
@@ -691,7 +677,7 @@ export async function rejectInvoice(form: FormData): Promise<GatedResult> {
 }
 
 // Admin's final approval, separate from actually sending the invoice.
-// Notifies Account Managers that it's approved and about to go out.
+// Notifies every active Account Manager, and nobody else.
 export async function approveInvoiceFinal(form: FormData): Promise<GatedResult> {
   const me = await getCurrentUser();
   if (!me || !isAdminRole(me.role)) return { ok: false, error: "Not authorized" };
@@ -707,13 +693,11 @@ export async function approveInvoiceFinal(form: FormData): Promise<GatedResult> 
     data: { status: "ADMIN_APPROVED", lastModifiedByUserId: me.id, lastModifiedByName: me.name || me.email },
   });
 
-  const creator = await getInvoiceCreator(invoice);
   await notifyInvoiceUsers(
-    [...(await getAccountManagerRecipients()), ...(creator ? [creator] : [])],
+    await getAccountManagerRecipients(),
     id,
     `Invoice approved — ${invoiceLabel(invoice)}`,
-    `<p>The invoice <strong>${escapeHtml(invoiceLabel(invoice))}</strong> was given final approval by ${escapeHtml(me.name || me.email)} (Admin) and will be sent to the client.</p>`,
-    { exclude: [me.email] },
+    `<p>The invoice <strong>${escapeHtml(invoiceLabel(invoice))}</strong> was given final approval by ${escapeHtml(me.name || me.email)} (Admin).</p>`,
   );
 
   revalidatePath(`/admin/invoices/${id}`);
@@ -721,85 +705,42 @@ export async function approveInvoiceFinal(form: FormData): Promise<GatedResult> 
   return { ok: true };
 }
 
-// Sends the approved invoice to the client. Available directly from
-// AM_APPROVED (skipping a separate approve step) or from ADMIN_APPROVED
-// after the admin already approved it -- either way it counts as approval.
+// Marks the invoice as Sent. This is internal only: the client is NEVER
+// emailed, and the only email goes to the invoice's creator. Admin/Super Admin
+// only, directly from AM_APPROVED (skipping a separate approve step) or from
+// ADMIN_APPROVED -- either way it counts as approval.
 export async function sendInvoiceToClient(form: FormData): Promise<GatedResult> {
   const me = await getCurrentUser();
   if (!me || !isAdminRole(me.role)) return { ok: false, error: "Not authorized" };
   const id = String(form.get("invoiceId") ?? "");
-  const invoice = await prisma.invoice.findUnique({
-    where: { id },
-    include: { client: true, lineItems: true, attachments: true },
-  });
+  const invoice = await prisma.invoice.findUnique({ where: { id } });
   if (!invoice) return { ok: false, error: "Invoice not found" };
   if (invoice.status !== "AM_APPROVED" && invoice.status !== "ADMIN_APPROVED") {
     return { ok: false, error: "Invoice must be Account-Manager approved before it can be sent." };
   }
 
-  if (invoice.status === "AM_APPROVED") {
-    await prisma.invoice.update({ where: { id }, data: { status: "ADMIN_APPROVED" } });
-  }
-  await touchInvoice(id, me);
-
-  const total = invoice.lineItems.reduce((sum, li) => sum + li.amount, 0);
-  const rows = invoice.lineItems
-    .map(
-      (li) =>
-        `<tr><td>${escapeHtml(li.description)}</td><td style="text-align:right">$${li.amount.toFixed(2)}</td></tr>`,
-    )
-    .join("");
-  const html = `<p>Hello ${escapeHtml(invoice.clientName ?? invoice.client.name)},</p>
-<p>Please find your invoice for ${escapeHtml(invoice.site)} below.</p>
-<table cellpadding="6" style="border-collapse:collapse;width:100%">
-${rows}
-<tr><td style="font-weight:bold">Total</td><td style="text-align:right;font-weight:bold">$${total.toFixed(2)}</td></tr>
-</table>
-<p>Supporting documents are attached.</p>`;
-
-  const attachments: { filename: string; content: string }[] = [];
-  for (const att of invoice.attachments) {
-    const file = await getFile(att.storageKey);
-    if (file) attachments.push({ filename: att.fileName, content: file.buffer.toString("base64") });
-  }
-
-  const sent = await sendEmail({
-    to: invoice.client.email,
-    subject: `Invoice — ${invoice.site}`,
-    html,
-    attachments,
+  await prisma.invoice.update({
+    where: { id },
+    data: {
+      status: "SENT",
+      sentAt: new Date(),
+      lastModifiedByUserId: me.id,
+      lastModifiedByName: me.name || me.email,
+    },
   });
 
-  if (sent) {
-    await prisma.invoice.update({ where: { id }, data: { status: "SENT", sentAt: new Date() } });
-
-    // Everyone in the chain hears that it went out -- including the PM/PL
-    // who created it, who previously got no update after submitting.
-    const creator = await getInvoiceCreator(invoice);
-    const sentBody = `<p>The invoice <strong>${escapeHtml(invoiceLabel(invoice))}</strong> was sent to the client (${escapeHtml(invoice.client.email)}) by ${escapeHtml(me.name || me.email)}. Its status is now <strong>Sent</strong>.</p>`;
-    if (creator) {
-      await notifyInvoiceUsers(
-        [creator],
-        id,
-        `Your invoice was sent to the client — ${invoiceLabel(invoice)}`,
-        sentBody,
-      );
-    }
-    await notifyInvoiceUsers(
-      await getAccountManagerRecipients(),
-      id,
-      `Invoice sent to client — ${invoiceLabel(invoice)}`,
-      sentBody,
-      { exclude: [me.email, ...(creator ? [creator.email] : [])] },
-    );
-  }
+  // The creator is told even when they pressed Send themselves. A failed email
+  // is only logged; the invoice stays Sent.
+  const creator = await getInvoiceCreator(invoice);
+  await notifyInvoiceUsers(
+    creator ? [creator] : [],
+    id,
+    `Your invoice was marked as Sent — ${invoiceLabel(invoice)}`,
+    `<p>Your invoice <strong>${escapeHtml(invoiceLabel(invoice))}</strong> was marked as <strong>Sent</strong> by ${escapeHtml(me.name || me.email)}.</p>`,
+  );
 
   revalidatePath(`/admin/invoices/${id}`);
   revalidatePath("/admin/invoices");
-
-  if (!sent) {
-    return { ok: false, error: "Email to the client failed to send. Click Send again to retry." };
-  }
   return { ok: true };
 }
 

@@ -19,7 +19,6 @@ import {
 import NewUserForm from "./NewUserForm";
 import UsersTable from "./UsersTable";
 import PinConfirmButton from "../PinConfirmButton";
-import { NOTIFY_FALLBACKS } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -305,7 +304,7 @@ export default async function UsersPage() {
               return (
                 <span key={k.flag} className="block">
                   {k.what} go to{" "}
-                  <span className={strong}>{to.length > 0 ? to.join(", ") : `${NOTIFY_FALLBACKS[k.flag]} (default)`}</span>.
+                  <span className={strong}>{to.length > 0 ? to.join(", ") : "nobody (not sent until someone is ticked)"}</span>.
                 </span>
               );
             })}

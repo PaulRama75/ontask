@@ -4,28 +4,16 @@ import { sendEmail, emailButton } from "./email";
 import { buildTravelRequestPdf, travelPdfFileName } from "./travelPdf";
 import { buildStatusChangePdf, statusChangePdfFileName } from "./statusChangePdf";
 
-// Fallback recipients requested by the business, used only when nobody is
-// ticked for that kind on the Users page. Env vars let each environment
-// (demo, local) point the fallback somewhere harmless without a code change.
-const IT_EMAIL = process.env.IT_NOTIFY_EMAIL || "IT@ferinspection.com";
-const CREDIT_CARD_EMAIL = process.env.CREDIT_CARD_NOTIFY_EMAIL || "paul.rama@ferinspection.com";
-const TRAVEL_ADMIN_EMAIL = process.env.TRAVEL_ADMIN_EMAIL || "Brittany.bright@ferinspection.com";
-
-export const NOTIFY_FALLBACKS = {
-  receivesTravelEmails: TRAVEL_ADMIN_EMAIL,
-  receivesItEmails: IT_EMAIL,
-  receivesCreditCardEmails: CREDIT_CARD_EMAIL,
-} as const;
-
 type NotifyFlag ="receivesTravelEmails" | "receivesItEmails" | "receivesCreditCardEmails";
 
-// Every active user ticked for this kind on the Users page, else the fallback.
-export async function flaggedRecipients(flag: NotifyFlag, fallback: string): Promise<string[]> {
+// Every active user ticked for this kind on the Users page. Nobody ticked means
+// nobody gets the email (no hardcoded fallback address).
+export async function flaggedRecipients(flag: NotifyFlag): Promise<string[]> {
   const users = await prisma.user.findMany({
     where: { active: true, [flag]: true },
     select: { email: true },
   });
-  return users.length > 0 ? users.map((u) => u.email) : [fallback];
+  return users.map((u) => u.email);
 }
 
 const TZ = "America/Chicago";
@@ -138,7 +126,7 @@ export async function notifyTravelRequestSubmitted(travel: TravelRequest): Promi
   }
 
   await send(
-    await flaggedRecipients("receivesTravelEmails", TRAVEL_ADMIN_EMAIL),
+    await flaggedRecipients("receivesTravelEmails"),
     `Travel request: ${travel.fullName || empName}`,
     `<p>${travel.submittedByName} submitted a travel request for <strong>${travel.fullName || empName}</strong>. The full request is attached as a PDF.</p>
 <table style="border-collapse:collapse;font-size:14px">
@@ -212,7 +200,7 @@ export async function notifyFlagTransitions(
   }
   if (turnedYes("emailNeeded")) {
     await send(
-      await flaggedRecipients("receivesItEmails", IT_EMAIL),
+      await flaggedRecipients("receivesItEmails"),
       `Company email needed: ${name}`,
       `<p>A company email account is needed for the following employee:</p>
 <p>Full name: <strong>${name}</strong><br>Email address: <strong>${e.email || "(none on file)"}</strong></p>`,
@@ -220,7 +208,7 @@ export async function notifyFlagTransitions(
   }
   if (turnedYes("creditCardApproved")) {
     await send(
-      await flaggedRecipients("receivesCreditCardEmails", CREDIT_CARD_EMAIL),
+      await flaggedRecipients("receivesCreditCardEmails"),
       `Company credit card approved: ${name}`,
       `<p>A company credit card was approved for <strong>${name}</strong>.</p>${employeeLink(e.id)}`,
     );

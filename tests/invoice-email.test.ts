@@ -139,30 +139,44 @@ beforeEach(() => {
 
 async function as(id: string, fn: () => Promise<any>) { me = db.users.find((u) => u.id === id)!; return fn(); }
 
+// Runs one step and returns everyone that step emailed.
+async function step(id: string, fn: () => Promise<any>) {
+  sent = [];
+  expect(await as(id, fn)).toEqual({ ok: true });
+  return sent.map((s) => s.to).sort();
+}
+
 describe("full happy path Submit → AM → Admin → Sent", () => {
-  it("sends the right emails at every step, creator gets Sent email", async () => {
-    expect(await as("pm", () => A.submitInvoice(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
+  it("emails exactly the right people at every step and never the client", async () => {
+    const all: Sent[] = [];
+
+    expect(await step("pm", () => A.submitInvoice(fd({ invoiceId: "inv1" })))).toEqual([AM]);
     expect(db.invoices[0].status).toBe("SUBMITTED");
-    expect(to("ready for review")).toEqual([AM]);
+    expect(sent[0].subject).toContain("ready for review");
+    all.push(...sent);
 
-    expect(await as("am", () => A.approveInvoice(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
+    expect(await step("am", () => A.approveInvoice(fd({ invoiceId: "inv1" })))).toEqual([ADMIN, ADMIN2].sort());
     expect(db.invoices[0].status).toBe("AM_APPROVED");
-    expect(to("ready for final approval")).toEqual([ADMIN, ADMIN2].sort());
-    expect(to("approved by the Account Manager")).toEqual([PM]);
+    expect(sent[0].subject).toContain("ready for final approval");
+    all.push(...sent);
 
-    expect(await as("ad", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
+    expect(await step("ad", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })))).toEqual([AM]);
     expect(db.invoices[0].status).toBe("ADMIN_APPROVED");
-    expect(to("Invoice approved —")).toEqual([PM, AM].sort());
+    expect(sent[0].subject).toContain("Invoice approved —");
+    all.push(...sent);
 
-    expect(await as("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
+    expect(await step("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual([PM]);
     expect(db.invoices[0].status).toBe("SENT");
     expect(db.invoices[0].sentAt).toBeInstanceOf(Date);
-    const clientMail = sent.find((s) => s.to === CLIENT)!;
-    expect(clientMail.attachments).toHaveLength(1);
-    expect(to("Your invoice was sent to the client")).toEqual([PM]);
-    expect(to("Invoice sent to client —")).toEqual([AM]);
-    // Total recipients across the flow, and nobody outside the test list.
-    expect(new Set(sent.map((s) => s.to))).toEqual(new Set([PM, AM, ADMIN, ADMIN2, CLIENT]));
+    expect(db.invoices[0].lastModifiedByUserId).toBe("ad");
+    expect(sent[0].subject).toContain("Your invoice was marked as Sent");
+    all.push(...sent);
+
+    expect(all.map((m) => m.to)).not.toContain(CLIENT);
+    for (const m of all) {
+      expect(`${m.subject} ${m.html}`).not.toMatch(/to (the )?client/i);
+      expect(m.attachments ?? []).toHaveLength(0);
+    }
   });
 
   it("every workflow email has invoice number, escaped site and Open invoice link", async () => {
@@ -174,11 +188,10 @@ describe("full happy path Submit → AM → Admin → Sent", () => {
     expect(m.html).toContain("https://app.example/admin/invoices/inv1");
   });
 
-  it("Admin sending directly from AM_APPROVED still reaches SENT and emails creator", async () => {
+  it("Admin sending directly from AM_APPROVED reaches SENT and emails only the creator", async () => {
     db.invoices[0].status = "AM_APPROVED";
-    expect(await as("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
+    expect(await step("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual([PM]);
     expect(db.invoices[0].status).toBe("SENT");
-    expect(to("Your invoice was sent")).toEqual([PM]);
   });
 });
 
@@ -191,31 +204,43 @@ mockOnly("recipient lookup", () => {
     await as("am", () => A.approveInvoice(fd({ invoiceId: "inv1" })));
     expect(to("ready for final approval")).toEqual([ADMIN2]);
   });
-  it("no active Account Manager → submit email goes to admins", async () => {
-    db.users.find((u) => u.id === "am")!.active = false;
-    await as("pm", () => A.submitInvoice(fd({ invoiceId: "inv1" })));
-    expect(to("ready for review")).toEqual([ADMIN, ADMIN2].sort());
+  it("every active Account Manager gets the Submit and Admin-approved emails, disabled ones don't", async () => {
+    const AM2 = "pitampandey1+am2@gmail.com";
+    db.users.push(user("am2", AM2, "ACCOUNT_MANAGER"));
+    db.users.push(user("am3", "pitampandey1+off@gmail.com", "ACCOUNT_MANAGER", { active: false }));
+    expect(await step("pm", () => A.submitInvoice(fd({ invoiceId: "inv1" })))).toEqual([AM, AM2].sort());
+    db.invoices[0].status = "AM_APPROVED";
+    expect(await step("ad", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })))).toEqual([AM, AM2].sort());
   });
-  it("inactive creator gets nothing, others still notified", async () => {
+  it("no active Account Manager → nobody is emailed (no admin fallback), only a warning", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      db.users.find((u) => u.id === "am")!.active = false;
+      expect(await step("pm", () => A.submitInvoice(fd({ invoiceId: "inv1" })))).toEqual([]);
+      expect(db.invoices[0].status).toBe("SUBMITTED");
+      db.invoices[0].status = "AM_APPROVED";
+      expect(await step("ad", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })))).toEqual([]);
+      expect(db.invoices[0].status).toBe("ADMIN_APPROVED");
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+  it("inactive creator → Send still works and nobody is emailed", async () => {
     db.invoices[0].status = "ADMIN_APPROVED";
     db.users.find((u) => u.id === "pm")!.active = false;
-    await as("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })));
-    expect(to("Your invoice was sent")).toEqual([]);
-    expect(to("Invoice sent to client —")).toEqual([AM]);
+    expect(await step("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual([]);
+    expect(db.invoices[0].status).toBe("SENT");
   });
-  it("actor is not emailed about their own action; no duplicate emails", async () => {
-    // Admin created the invoice and also approves it.
+  it("creator who presses Send themselves still gets the confirmation, once", async () => {
     db.invoices[0].createdByUserId = "ad";
+    db.invoices[0].status = "ADMIN_APPROVED";
+    expect(await step("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual([ADMIN]);
+  });
+  it("two Account Managers sharing a mailbox get one email", async () => {
     db.invoices[0].status = "AM_APPROVED";
     db.users.push(user("am2", AM.toUpperCase(), "ACCOUNT_MANAGER")); // same mailbox, different case
-    await as("ad", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })));
-    expect(to("Invoice approved —")).toEqual([AM.toLowerCase()]);
-  });
-  it("creator who is also AM gets the Sent email once", async () => {
-    db.invoices[0].createdByUserId = "am";
-    db.invoices[0].status = "ADMIN_APPROVED";
-    await as("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })));
-    expect(sent.filter((s) => s.to === AM)).toHaveLength(1);
+    expect(await step("ad", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })))).toEqual([AM]);
   });
 });
 
@@ -249,7 +274,6 @@ mockOnly("delivery failures", () => {
     expect(await as("am", () => A.approveInvoice(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
     expect(db.invoices[0].status).toBe("AM_APPROVED");
     expect(to("ready for final approval")).toHaveLength(1);
-    expect(to("approved by the Account Manager")).toEqual([PM]);
   });
   it("network error (fetch throws 3x) does not crash the action", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
@@ -258,24 +282,47 @@ mockOnly("delivery failures", () => {
     expect(await as("pm", () => A.submitInvoice(fd({ invoiceId: "inv1" })))).toEqual({ ok: true });
     expect(db.invoices[0].status).toBe("SUBMITTED");
   });
-  it("client email failure keeps status ADMIN_APPROVED and nobody is told it was sent", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  it("creator email failure is logged but the invoice still becomes SENT", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    error.mockClear();
     db.invoices[0].status = "ADMIN_APPROVED";
     resendScript = [() => new Response("bad", { status: 403 })];
-    const r = await as("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })));
-    expect(r.ok).toBe(false);
-    expect(db.invoices[0].status).toBe("ADMIN_APPROVED");
-    expect(sent).toHaveLength(0);
+    expect(await step("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual([]);
+    expect(db.invoices[0].status).toBe("SENT");
+    expect(db.invoices[0].sentAt).toBeInstanceOf(Date);
+    expect(error).toHaveBeenCalledWith(
+      "[invoice-notify] email not delivered",
+      expect.objectContaining({ invoiceId: "inv1", to: PM }),
+    );
   });
 });
 
 mockOnly("permissions unchanged", () => {
-  it("AM cannot give final approval or send; PM cannot approve", async () => {
+  it("AM cannot give final approval; PM cannot approve", async () => {
     db.invoices[0].status = "AM_APPROVED";
     expect((await as("am", () => A.approveInvoiceFinal(fd({ invoiceId: "inv1" })))).ok).toBe(false);
-    expect((await as("am", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).ok).toBe(false);
     db.invoices[0].status = "SUBMITTED";
     expect((await as("pm", () => A.approveInvoice(fd({ invoiceId: "inv1" })))).ok).toBe(false);
+    expect(sent).toHaveLength(0);
+  });
+  it("only Admin / Super Admin can Send", async () => {
+    for (const status of ["AM_APPROVED", "ADMIN_APPROVED"]) {
+      for (const id of ["pm", "am"]) {
+        db.invoices[0].status = status;
+        expect((await as(id, () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).ok).toBe(false);
+        expect(db.invoices[0].status).toBe(status);
+      }
+    }
+    expect(sent).toHaveLength(0);
+    expect(await step("ad2", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).toEqual([PM]);
+    expect(db.invoices[0].status).toBe("SENT");
+  });
+  it("Send is refused before the Account Manager approves, and once already sent", async () => {
+    for (const status of ["DRAFT", "SUBMITTED", "SENT", "PAID"]) {
+      db.invoices[0].status = status;
+      expect((await as("ad", () => A.sendInvoiceToClient(fd({ invoiceId: "inv1" })))).ok).toBe(false);
+      expect(db.invoices[0].status).toBe(status);
+    }
     expect(sent).toHaveLength(0);
   });
 });

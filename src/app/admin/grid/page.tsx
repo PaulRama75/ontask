@@ -247,7 +247,7 @@ export default async function GridPage({
   const cardClass =
     "rounded-xl border border-sky-400/15 bg-gradient-to-b from-[#0f1d36]/95 to-[#0b1529]/95 shadow-xl shadow-black/40 ring-1 ring-white/[0.03] backdrop-blur";
   const chip =
-    "flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0a1426] px-2.5 text-[11px] uppercase tracking-wider text-slate-400";
+    "flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/10 bg-[#0a1426] px-2 text-[10px] uppercase tracking-wider text-slate-400";
   const th =
     "sticky top-0 z-10 whitespace-nowrap border-b border-r border-white/[0.07] bg-[#0d1a31] px-2.5 py-2 text-left text-[11px] font-bold uppercase tracking-[0.08em] text-sky-300/90 shadow-[0_1px_0_rgba(255,255,255,0.08)]";
   const td = "border-b border-r border-white/[0.06] px-2 py-1 align-middle text-[13px] text-slate-300";
@@ -648,43 +648,48 @@ export default async function GridPage({
   const missingDocsCount = inView.filter((e) => e.documents.length === 0).length;
 
   return (
-    <main className="mx-auto max-w-[1400px] px-4 py-2">
-      <section className={cardClass}>
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-blue-600/30">
+    // data-fit-screen: on lg+ the admin layout becomes exactly one screen tall
+    // and this page fills what is left under the nav, so only the table scrolls.
+    <main
+      data-fit-screen
+      className="mx-auto w-full max-w-[1400px] px-4 py-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
+    >
+      <section className={`shrink-0 ${cardClass}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 lg:flex-nowrap">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-blue-600/30">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5" /><path d="M2.5 8h15M2.5 12.5h15M8 3.5v13" /></svg>
             </span>
             <div>
-              <h1 className="text-sm font-bold uppercase tracking-[0.12em] text-white">Employee Data Grid</h1>
-              <p className="text-[11px] text-slate-400">All employees with document attachments and approval status.</p>
+              <h1 className="whitespace-nowrap text-[13px] font-bold uppercase tracking-[0.12em] text-white">Employee Data Grid</h1>
+              <p className="hidden text-[10px] leading-tight text-slate-400 2xl:block">All employees with document attachments and approval status.</p>
             </div>
           </div>
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
-            <span className="flex h-8 items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/10 px-2.5 text-[11px] uppercase tracking-wider text-sky-200 shadow-inner shadow-sky-500/10">
-              Total <span className="text-base font-bold text-white">{inView.length}</span>
+          <div className="flex flex-1 flex-wrap items-center justify-center gap-1.5 lg:flex-nowrap">
+            <span className="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-sky-400/50 bg-sky-500/10 px-2 text-[10px] uppercase tracking-wider text-sky-200 shadow-inner shadow-sky-500/10">
+              Total <span className="text-sm font-bold text-white">{inView.length}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-emerald-400 shadow shadow-emerald-400/60" />
-              Active <span className="text-base font-bold text-white">{activeCount}</span>
+              Active <span className="text-sm font-bold text-white">{activeCount}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-teal-300 shadow shadow-teal-300/60" />
-              Approved <span className="text-base font-bold text-white">{approvedCount}</span>
+              Approved <span className="text-sm font-bold text-white">{approvedCount}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-amber-400 shadow shadow-amber-400/60" />
-              Pending <span className="text-base font-bold text-white">{pendingCount}</span>
+              Pending <span className="text-sm font-bold text-white">{pendingCount}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-rose-400 shadow shadow-rose-400/60" />
-              No docs <span className="text-base font-bold text-white">{missingDocsCount}</span>
+              No docs <span className="text-sm font-bold text-white">{missingDocsCount}</span>
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
             <Link
               href="/admin"
-              className="flex h-8 items-center rounded-lg border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"
+              className="flex h-7 items-center whitespace-nowrap rounded-md border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"
             >
               ← Admin home
             </Link>
@@ -692,7 +697,7 @@ export default async function GridPage({
               <PinUnlockLink
                 href="/api/documents-export"
                 scope="export"
-                className="flex h-8 items-center rounded-lg bg-gradient-to-b from-sky-500 to-blue-600 px-3 text-xs font-semibold text-white shadow-lg shadow-blue-900/50 transition-colors hover:from-sky-400 hover:to-blue-500"
+                className="flex h-7 items-center whitespace-nowrap rounded-md bg-gradient-to-b from-sky-500 to-blue-600 px-3 text-xs font-semibold text-white shadow-lg shadow-blue-900/50 transition-colors hover:from-sky-400 hover:to-blue-500"
               >
                 ⬇ Download all documents
               </PinUnlockLink>
@@ -701,7 +706,7 @@ export default async function GridPage({
         </div>
       </section>
 
-      <section className={`mt-2 overflow-hidden ${cardClass}`}>
+      <section className={`mt-2 overflow-hidden ${cardClass} lg:flex lg:min-h-0 lg:flex-1 lg:flex-col`}>
         <GridControls
           total={all.filter((e) => e.archived === showArchived).length}
           shown={employees.length}
@@ -713,9 +718,9 @@ export default async function GridPage({
         {/* Data table. The Employee column is frozen on horizontal scroll and
             the header stays sticky on vertical scroll; the pager shows one
             page of the already-rendered rows at a time. */}
-        {/* Table height = window minus nav, header card, filters and pager,
-            so the whole page fits one screen with no window scrollbar. */}
-        <InvoicesPager heightClass="max-h-[70vh] lg:max-h-[calc(100vh-330px)] xl:max-h-[calc(100vh-282px)]">
+        {/* On lg+ the table area takes whatever height is left on screen
+            (flex-1), so the page itself never scrolls; rows scroll inside. */}
+        <InvoicesPager heightClass="max-h-[70vh] lg:max-h-none lg:flex-1">
           <table className="w-full border-separate border-spacing-0 text-[13px]">
             <thead className="sticky top-0 z-20 bg-[#0d1a31]">
               <tr>

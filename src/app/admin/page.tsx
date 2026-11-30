@@ -89,56 +89,59 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const cardClass =
     "rounded-xl border border-sky-400/15 bg-gradient-to-b from-[#0f1d36]/95 to-[#0b1529]/95 shadow-xl shadow-black/40 ring-1 ring-white/[0.03] backdrop-blur";
   const chip =
-    "flex h-8 items-center gap-1.5 rounded-lg border border-white/10 bg-[#0a1426] px-2.5 text-[11px] uppercase tracking-wider text-slate-400";
+    "flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-white/10 bg-[#0a1426] px-2 text-[10px] uppercase tracking-wider text-slate-400";
   const field =
-    "h-8 min-w-0 rounded-lg border border-white/10 bg-[#0a1426] px-2.5 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40";
+    "h-7 min-w-0 rounded-md border border-white/10 bg-[#0a1426] px-2 text-xs text-white placeholder:text-slate-500 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40";
   const th = "whitespace-nowrap px-3 py-2.5 text-left";
   const td = "px-3 py-1.5 align-middle text-slate-300";
 
   return (
-    // On desktop the page is exactly one screen tall (below the 69px top nav), so the
-    // browser window never scrolls; only the table scrolls inside its card.
-    <main className="mx-auto max-w-[1400px] px-4 py-3 lg:flex lg:h-[calc(100dvh-69px)] lg:flex-col lg:overflow-hidden lg:py-2">
+    // data-fit-screen: on lg+ the admin layout is exactly one screen tall and this
+    // page fills what is left under the nav, so only the table scrolls inside its card.
+    <main
+      data-fit-screen
+      className="mx-auto w-full max-w-[1400px] px-4 py-3 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden lg:py-2"
+    >
       <section className={`lg:shrink-0 ${cardClass}`}>
         {/* Title, stat chips, actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-blue-600/30">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 lg:flex-nowrap">
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-blue-600/30">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><circle cx="8" cy="6.5" r="3" /><path d="M2.5 17c0-3.2 2.5-5.5 5.5-5.5 1.4 0 2.6.4 3.6 1.2M15 11v6M12 14h6" strokeLinecap="round" /></svg>
             </span>
             <div>
-              <h1 className="text-sm font-bold uppercase tracking-[0.12em] text-white">Onboarding</h1>
-              <p className="text-[11px] text-slate-400">Generate an onboarding link for a new employee, then track submissions.</p>
+              <h1 className="text-[13px] font-bold uppercase tracking-[0.12em] text-white">Onboarding</h1>
+              <p className="hidden text-[10px] leading-tight text-slate-400 2xl:block">Generate an onboarding link for a new employee, then track submissions.</p>
             </div>
           </div>
-          <div className="flex flex-1 flex-wrap items-center justify-center gap-2">
-            <span className="flex h-8 items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/10 px-2.5 text-[11px] uppercase tracking-wider text-sky-200 shadow-inner shadow-sky-500/10">
-              Total <span className="text-base font-bold text-white">{employees.length}</span>
+          <div className="flex flex-1 flex-wrap items-center justify-center gap-1.5 lg:flex-nowrap">
+            <span className="flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-sky-400/50 bg-sky-500/10 px-2 text-[10px] uppercase tracking-wider text-sky-200 shadow-inner shadow-sky-500/10">
+              Total <span className="text-sm font-bold text-white">{employees.length}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-slate-400" />
-              Draft <span className="text-base font-bold text-white">{countOf("DRAFT")}</span>
+              Draft <span className="text-sm font-bold text-white">{countOf("DRAFT")}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-amber-400 shadow shadow-amber-400/60" />
-              In review <span className="text-base font-bold text-white">{countOf("SUBMITTED", "HR_REVIEW", "RATES_ASSIGNED")}</span>
+              In review <span className="text-sm font-bold text-white">{countOf("SUBMITTED", "HR_REVIEW", "RATES_ASSIGNED")}</span>
             </span>
             <span className={chip}>
               <span className="h-2 w-2 rounded-full bg-emerald-400 shadow shadow-emerald-400/60" />
-              Approved <span className="text-base font-bold text-white">{countOf("APPROVED")}</span>
+              Approved <span className="text-sm font-bold text-white">{countOf("APPROVED")}</span>
             </span>
             {duplicateIds.size > 0 && (
               <span
                 title={`${duplicateIds.size} employee${duplicateIds.size === 1 ? "" : "s"} share a name or email with another record. Check the "Duplicate" tag to spot possible re-onboards.`}
-                className="flex h-8 cursor-help items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-[11px] uppercase tracking-wider text-amber-300"
+                className="flex h-7 shrink-0 cursor-help items-center gap-1.5 whitespace-nowrap rounded-md border border-amber-500/40 bg-amber-500/10 px-2 text-[10px] uppercase tracking-wider text-amber-300"
               >
-                Duplicates <span className="text-base font-bold text-amber-200">{duplicateIds.size}</span>
+                Duplicates <span className="text-sm font-bold text-amber-200">{duplicateIds.size}</span>
               </span>
             )}
           </div>
           <Link
             href="/admin/grid"
-            className="flex h-8 items-center rounded-lg border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"
+            className="flex h-7 shrink-0 items-center whitespace-nowrap rounded-md border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"
           >
             Open data grid →
           </Link>
@@ -146,9 +149,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
         {/* New onboarding link */}
         {canCreateLink && (
-        <div className="border-t border-white/10 px-3 py-2.5">
+        <div className="border-t border-white/10 px-3 py-1.5">
           <form action={createOnboardingLink} className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
-            <span className="flex h-8 shrink-0 items-center gap-1.5 pr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sky-300/90">
+            <span className="flex h-7 shrink-0 items-center gap-1.5 pr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sky-300/90">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" strokeLinecap="round" /></svg>
               New link
             </span>
@@ -183,13 +186,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </select>
             <button
               type="submit"
-              className="flex h-8 shrink-0 items-center rounded-lg bg-gradient-to-b from-sky-500 to-blue-600 px-4 text-xs font-semibold text-white shadow-lg shadow-blue-900/50 transition-colors hover:from-sky-400 hover:to-blue-500"
+              className="flex h-7 shrink-0 items-center rounded-md bg-gradient-to-b from-sky-500 to-blue-600 px-4 text-xs font-semibold text-white shadow-lg shadow-blue-900/50 transition-colors hover:from-sky-400 hover:to-blue-500"
             >
               + Generate link
             </button>
           </form>
           {(projectLeads.length === 0 || projectManagers.length === 0) && (
-            <p className="mt-1.5 text-[11px] text-amber-400">
+            <p className="mt-1 text-[11px] text-amber-400">
               {projectLeads.length === 0 && "No Project Lead users exist yet. "}
               {projectManagers.length === 0 && "No Project Manager users exist yet. "}
               Add them under Users to assign them here.
@@ -202,7 +205,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </section>
 
       <section className={`mt-3 overflow-hidden lg:mt-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col ${cardClass}`}>
-        <form method="get" className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+        <form method="get" className="flex flex-wrap items-center gap-2 px-3 py-1.5">
           <div className="relative min-w-[220px] max-w-xl flex-1">
             <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500">
               <circle cx="9" cy="9" r="6" />
@@ -214,19 +217,19 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               defaultValue={q}
               placeholder="Search name, email, status, Project Lead or Manager…"
               aria-label="Search employees"
-              className="h-9 w-full rounded-lg border border-white/10 bg-[#0a1426] pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
+              className="h-8 w-full rounded-lg border border-white/10 bg-[#0a1426] pl-9 pr-3 text-sm text-white placeholder:text-slate-500 focus:border-sky-400/60 focus:outline-none focus:ring-1 focus:ring-sky-400/40"
             />
           </div>
           <button
             type="submit"
-            className="h-9 rounded-lg border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"
+            className="h-8 rounded-lg border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"
           >
             Search
           </button>
           {needle && (
             <Link
               href="/admin"
-              className="flex h-9 items-center rounded-lg border border-white/10 px-3 text-xs text-slate-300 transition-colors hover:border-sky-400/40 hover:text-white"
+              className="flex h-8 items-center rounded-lg border border-white/10 px-3 text-xs text-slate-300 transition-colors hover:border-sky-400/40 hover:text-white"
             >
               Clear
             </Link>

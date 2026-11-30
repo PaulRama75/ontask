@@ -22,8 +22,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const nav = await getNavAccess(user.role);
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-slate-900/80 backdrop-blur">
+    // A page that marks itself data-fit-screen (e.g. the data grid) gets a
+    // fixed one-screen layout on lg+, so only its own table scrolls.
+    <div className="min-h-screen lg:has-[[data-fit-screen]]:flex lg:has-[[data-fit-screen]]:h-dvh lg:has-[[data-fit-screen]]:flex-col">
+      <header className="sticky shrink-0 top-0 z-20 border-b border-white/10 bg-slate-900/80 backdrop-blur">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 lg:flex-nowrap">
           <Link href="/admin/grid" className="flex items-center">
             <Image src="/logoblack.png" alt="FER" width={40} height={26} className="h-7 w-auto" priority />
