@@ -655,7 +655,7 @@ export default async function GridPage({
       className="mx-auto w-full max-w-[1400px] px-4 py-2 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col"
     >
       <section className={`shrink-0 ${cardClass}`}>
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 lg:flex-nowrap">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 xl:flex-nowrap">
           <div className="flex shrink-0 items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-lg shadow-blue-600/30">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5" /><path d="M2.5 8h15M2.5 12.5h15M8 3.5v13" /></svg>
@@ -686,7 +686,7 @@ export default async function GridPage({
               No docs <span className="text-sm font-bold text-white">{missingDocsCount}</span>
             </span>
           </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:flex-nowrap">
+          <div className="flex shrink-0 flex-wrap items-center gap-1.5 lg:ml-auto lg:flex-nowrap">
             <Link
               href="/admin"
               className="flex h-7 items-center whitespace-nowrap rounded-md border border-sky-400/25 bg-sky-400/[0.06] px-3 text-xs font-medium text-sky-200 transition-colors hover:bg-sky-400/15"

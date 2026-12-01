@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { primaryButtonClass, secondaryButtonClass, errorBoxClass } from "@/lib/ui";
 
@@ -75,7 +76,10 @@ export default function PinDialog({
     }
   }
 
-  return (
+  // Rendered into <body> because the cards use backdrop-blur, which would
+  // otherwise trap position:fixed inside the card and hide the buttons.
+  // `open` is only true after a click, so document is always available here.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       role="dialog"
@@ -85,7 +89,7 @@ export default function PinDialog({
         if (e.target === e.currentTarget) onCancel();
       }}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900/90 p-6 shadow-2xl shadow-black/50">
+      <div className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-white/10 bg-slate-900/90 p-6 shadow-2xl shadow-black/50">
         <div className="flex flex-col items-center text-center">
           <span
             aria-hidden="true"
@@ -150,6 +154,7 @@ export default function PinDialog({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

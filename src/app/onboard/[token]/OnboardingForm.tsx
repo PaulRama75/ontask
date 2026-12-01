@@ -207,12 +207,12 @@ export default function OnboardingForm({
                     multiple
                     accept="application/pdf,image/*"
                     onChange={() => resetAccept(cat.key)}
-                    className="text-sm text-slate-400 file:mr-3 file:rounded-md file:border-0 file:bg-blue-500/15 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-300 hover:file:bg-blue-500/25"
+                    className="min-w-0 text-sm text-slate-400 file:mr-3 file:rounded-md file:border-0 file:bg-blue-500/15 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-blue-300 hover:file:bg-blue-500/25"
                   />
                   <button
                     type="button"
                     onClick={() => openCamera(cat.key)}
-                    className="whitespace-nowrap rounded-md border border-white/10 px-2 py-1 text-xs text-slate-300 hover:bg-white/5"
+                    className="shrink-0 whitespace-nowrap rounded-md border border-white/10 px-2 py-1 text-xs text-slate-300 hover:bg-white/5"
                   >
                     📷 Photo
                   </button>
