@@ -150,19 +150,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {/* New onboarding link */}
         {canCreateLink && (
         <div className="border-t border-white/10 px-3 py-1.5">
-          <form action={createOnboardingLink} className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          {/* Below xl the fields take two lines (one each on phones), so the dropdowns stay readable. */}
+          <form action={createOnboardingLink} className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
             <span className="flex h-7 shrink-0 items-center gap-1.5 pr-1 text-[11px] font-bold uppercase tracking-[0.08em] text-sky-300/90">
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-3.5 w-3.5"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1" strokeLinecap="round" /></svg>
               New link
             </span>
-            <input name="firstName" placeholder="First name" className={`${field} w-full sm:w-auto sm:flex-1`} />
-            <input name="lastName" placeholder="Last name" className={`${field} w-full sm:w-auto sm:flex-1`} />
-            <input name="email" type="email" required placeholder="Email (required)" className={`${field} w-full sm:w-auto sm:flex-[1.4]`} />
+            <input name="firstName" placeholder="First name" className={`${field} w-full sm:w-auto sm:max-xl:flex-[1_1_25%] xl:flex-1`} />
+            <input name="lastName" placeholder="Last name" className={`${field} w-full sm:w-auto sm:max-xl:flex-[1_1_25%] xl:flex-1`} />
+            <input name="email" type="email" required placeholder="Email (required)" className={`${field} w-full sm:w-auto sm:max-xl:flex-[1_1_25%] xl:flex-[1.4]`} />
             <select
               name="projectLeadEmail"
               defaultValue=""
               title={projectLeads.length === 0 ? "No Project Lead users exist yet. Add one under Users to assign them here." : undefined}
-              className={`${field} w-full sm:w-auto sm:flex-1`}
+              className={`${field} w-full sm:w-auto sm:max-xl:flex-[1_1_35%] xl:flex-1`}
             >
               <option value="">{projectLeads.length === 0 ? "No Project Leads yet" : "Project Lead (optional)"}</option>
               {projectLeads.map((pl) => (
@@ -175,7 +176,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               name="projectManagerEmail"
               defaultValue=""
               title={projectManagers.length === 0 ? "No Project Manager users exist yet. Add one under Users to assign them here." : undefined}
-              className={`${field} w-full sm:w-auto sm:flex-1`}
+              className={`${field} w-full sm:w-auto sm:max-xl:flex-[1_1_35%] xl:flex-1`}
             >
               <option value="">{projectManagers.length === 0 ? "No Project Managers yet" : "Project Manager (optional)"}</option>
               {projectManagers.map((pm) => (

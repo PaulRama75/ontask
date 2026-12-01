@@ -59,7 +59,8 @@ export default function ProfileMenu({
         className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-left transition-colors hover:bg-sky-400/[0.08]"
       >
         <Avatar name={name} size="sm" />
-        <span className="hidden flex-col leading-tight sm:flex">
+        {/* Hidden from lg to xl: the top menu needs the space. The name is also in the dropdown. */}
+        <span className="hidden flex-col leading-tight sm:flex lg:hidden xl:flex">
           <span className="text-sm font-medium text-white">{name}</span>
           <span className="text-[11px] text-sky-300/80">{roleLabel}</span>
         </span>
