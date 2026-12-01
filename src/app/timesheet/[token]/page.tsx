@@ -114,7 +114,7 @@ export default async function TimesheetPortalPage({
 
   return (
     <main className="min-h-screen py-8">
-      <div className="mx-auto max-w-5xl px-4">
+      <div className="mx-auto max-w-6xl px-4">
         <header className="mb-4">
           <p className="text-sm font-semibold uppercase tracking-wide text-cyan-400">FER Time &amp; Expense</p>
           <h1 className="mt-1 text-2xl font-bold text-white">{name}&apos;s Timesheet</h1>

@@ -18,7 +18,7 @@ export default function NameCell({
   const submit = (el: HTMLInputElement) => el.form?.requestSubmit();
   return (
     <div className="flex items-center gap-1">
-      <form action={setEmployeeField} className="flex gap-1">
+      <form action={setEmployeeField} className="flex gap-1 max-sm:flex-col max-sm:gap-0">
         <input type="hidden" name="employeeId" value={id} />
         <input type="hidden" name="column" value="name" />
         <input

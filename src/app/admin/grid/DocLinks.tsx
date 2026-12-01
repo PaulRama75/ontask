@@ -26,7 +26,7 @@ export default function DocLinks({
   const items = docs.filter((d) => d.category === category);
   if (items.length === 0) return <span className="text-slate-600">—</span>;
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1 max-sm:max-w-full">
       {items.map((d, i) => (
         <DocRow
           key={d.id}
@@ -83,7 +83,7 @@ function DocRow({
       <PinUnlockLink
         href={`/api/files/${doc.id}`}
         scope="file"
-        className="text-sky-300 hover:text-sky-200 hover:underline"
+        className="text-sky-300 hover:text-sky-200 hover:underline max-sm:min-w-0 max-sm:text-left max-sm:[overflow-wrap:anywhere]"
         title={doc.fileName}
       >
         {displayName}

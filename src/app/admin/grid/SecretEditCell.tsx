@@ -90,7 +90,7 @@ export default function SecretEditCell({
   }
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex items-center gap-1 max-sm:flex-wrap">
       <span className="text-[13px] text-slate-300">
         {revealed !== null ? revealed || "—" : maskedValue}
       </span>

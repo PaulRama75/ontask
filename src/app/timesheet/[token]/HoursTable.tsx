@@ -74,7 +74,7 @@ export default function HoursTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] text-left text-xs">
+      <table className="w-full min-w-[1020px] text-left text-xs">
         <thead>
           <tr className="border-b border-white/10">
             <th className={th}>Day</th>
@@ -146,7 +146,7 @@ export default function HoursTable({
                       name={`woNumber_${i}_${k}`}
                       value={l.woNumber}
                       onChange={(e) => update(i, k, "woNumber", e.target.value)}
-                      className={inputCls}
+                      className={`${inputCls} min-w-[92px]`}
                     />
                   </td>
                   <td className={td}>

@@ -787,11 +787,15 @@ export default async function GridPage({
                     className={`group transition-colors hover:bg-sky-400/[0.05] ${e.approved ? "bg-emerald-500/[0.06]" : ""}`}
                   >
                     {show("name") && (
-                      <td className={`${tdFrozenBase} ${frozenBg} whitespace-nowrap font-medium text-white`}>{nameNode}</td>
+                      <td className={`${tdFrozenBase} ${frozenBg} whitespace-nowrap font-medium text-white`}>
+                        {/* Phones: first/last name stack, so the frozen column stays narrow. */}
+                        <div className="max-sm:w-[6.75rem] max-sm:whitespace-normal max-sm:break-words">{nameNode}</div>
+                      </td>
                     )}
                     {cells.map((c) => (
                       <td key={c.key} className={td}>
-                        {c.node}
+                        {/* Phones: wide cells wrap, so each column fits beside the frozen one. */}
+                        <div className="max-sm:max-w-[11.5rem]">{c.node}</div>
                       </td>
                     ))}
                   </tr>

@@ -161,60 +161,65 @@ export default async function InvoiceDetailPage({
           </Link>
         </div>
 
-        <div className="mb-4 overflow-x-auto rounded-lg border border-white/10 bg-slate-900/60 shadow-lg shadow-black/30 backdrop-blur">
-          <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead className="border-b border-white/10 text-xs uppercase tracking-wide text-slate-400">
-              <tr>
-                <th className="px-4 py-2">Site</th>
-                <th className="px-4 py-2">Client</th>
-                <th className="px-4 py-2">Email</th>
-                <th className="px-4 py-2">Job No#</th>
-                <th className="px-4 py-2">PO#</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td className="px-4 py-2 text-slate-200">
-                  {isOwner ? (
-                    <form action={updateInvoiceSite} className="flex items-center gap-1">
-                      <input type="hidden" name="invoiceId" value={invoice.id} />
-                      <input
-                        name="site"
-                        defaultValue={invoice.site}
-                        className="w-32 rounded border border-white/10 bg-slate-800/60 px-2 py-1 text-sm text-white focus:border-cyan-400 focus:ring-cyan-400"
-                      />
-                      <button className="text-xs text-cyan-400 hover:underline">Save</button>
-                    </form>
-                  ) : (
-                    invoice.site
-                  )}
-                </td>
-                <td className="px-4 py-2 text-slate-200">
-                  {isOwner ? (
-                    <form action={updateClientName} className="flex items-center gap-1">
-                      <input type="hidden" name="invoiceId" value={invoice.id} />
-                      <input
-                        name="clientName"
-                        defaultValue={invoice.clientName ?? invoice.client.name}
-                        className="w-28 rounded border border-white/10 bg-slate-800/60 px-2 py-1 text-sm text-white focus:border-cyan-400 focus:ring-cyan-400"
-                      />
-                      <button className="text-xs text-cyan-400 hover:underline">Save</button>
-                    </form>
-                  ) : (
-                    invoice.clientName ?? invoice.client.name
-                  )}
-                </td>
-                <td className="px-4 py-2">
-                  <a href={`mailto:${invoice.client.email}`} className="text-cyan-400 hover:underline">
-                    {invoice.client.email}
-                  </a>
-                </td>
-                <td className="px-4 py-2 text-slate-200">{invoice.jobNumber || "—"}</td>
-                <td className="px-4 py-2 text-slate-200">{invoice.poNumber || "—"}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        {/* Wraps onto more lines when the values are long, instead of scrolling sideways. */}
+        <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-3 rounded-lg border border-white/10 bg-slate-900/60 px-4 py-3 text-sm shadow-lg shadow-black/30 backdrop-blur">
+          <div className="min-w-0 max-w-full">
+            <dt className="text-xs uppercase tracking-wide text-slate-400">Site</dt>
+            <dd className="mt-1 text-slate-200 [overflow-wrap:anywhere]">
+              {isOwner ? (
+                <form action={updateInvoiceSite} className="flex items-center gap-1">
+                  <input type="hidden" name="invoiceId" value={invoice.id} />
+                  <input
+                    name="site"
+                    defaultValue={invoice.site}
+                    className="w-32 rounded border border-white/10 bg-slate-800/60 px-2 py-1 text-sm text-white focus:border-cyan-400 focus:ring-cyan-400"
+                  />
+                  <button className="text-xs text-cyan-400 hover:underline">Save</button>
+                </form>
+              ) : (
+                invoice.site
+              )}
+            </dd>
+          </div>
+          <div className="min-w-0 max-w-full">
+            <dt className="text-xs uppercase tracking-wide text-slate-400">Client</dt>
+            <dd className="mt-1 text-slate-200 [overflow-wrap:anywhere]">
+              {isOwner ? (
+                <form action={updateClientName} className="flex items-center gap-1">
+                  <input type="hidden" name="invoiceId" value={invoice.id} />
+                  <input
+                    name="clientName"
+                    defaultValue={invoice.clientName ?? invoice.client.name}
+                    className="w-28 rounded border border-white/10 bg-slate-800/60 px-2 py-1 text-sm text-white focus:border-cyan-400 focus:ring-cyan-400"
+                  />
+                  <button className="text-xs text-cyan-400 hover:underline">Save</button>
+                </form>
+              ) : (
+                invoice.clientName ?? invoice.client.name
+              )}
+            </dd>
+          </div>
+          <div className="min-w-0 max-w-full">
+            <dt className="text-xs uppercase tracking-wide text-slate-400">Email</dt>
+            <dd className="mt-1 text-slate-200 [overflow-wrap:anywhere]">
+              <a href={`mailto:${invoice.client.email}`} className="text-cyan-400 hover:underline">
+                {invoice.client.email}
+              </a>
+            </dd>
+          </div>
+          <div className="min-w-0 max-w-full">
+            <dt className="text-xs uppercase tracking-wide text-slate-400">Job No#</dt>
+            <dd className="mt-1 text-slate-200 [overflow-wrap:anywhere]">
+              {invoice.jobNumber || "—"}
+            </dd>
+          </div>
+          <div className="min-w-0 max-w-full">
+            <dt className="text-xs uppercase tracking-wide text-slate-400">PO#</dt>
+            <dd className="mt-1 text-slate-200 [overflow-wrap:anywhere]">
+              {invoice.poNumber || "—"}
+            </dd>
+          </div>
+        </dl>
 
         {invoice.archived && (
           <span className="inline-block rounded-md bg-amber-500/15 px-3 py-1 text-sm font-semibold text-amber-300">
